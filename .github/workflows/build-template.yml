@@ -19,9 +19,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      REGISTRY_URL: ${{ secrets.REGISTRY_URL }}
-      REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
-      REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+      IMAGE_TAG: ${{ inputs.build_only && 'main-website-middleware' || format('{0}/main-website-middleware', secrets.REGISTRY_URL) }}
 
     steps:
     - name: checkout
@@ -36,12 +34,16 @@ jobs:
       run: npm ci
 
     - name: Build Docker image
-      run: docker build --progress=plain -t "$REGISTRY_URL/main-website-middleware" .
+      run: docker build --progress=plain -t "$IMAGE_TAG" .
 
     - name: Log in to Docker registry
       if: ${{ !inputs.build_only }}
+      env:
+        REGISTRY_URL: ${{ secrets.REGISTRY_URL }}
+        REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+        REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
       run: echo "$REGISTRY_PASSWORD" | docker login "$REGISTRY_URL" -u "$REGISTRY_USERNAME" --password-stdin
 
     - name: Push Docker image
       if: ${{ !inputs.build_only }}
-      run: docker push "$REGISTRY_URL/main-website-middleware"
+      run: docker push "$IMAGE_TAG"

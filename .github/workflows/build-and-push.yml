@@ -10,6 +10,8 @@ on:
 jobs:
   build-and-push:
     uses: ./.github/workflows/build-template.yml
+    with:
+      build_only: ${{ github.event_name == 'pull_request' }}
     secrets:
       REGISTRY_URL: ${{ secrets.REGISTRY_URL }}
       REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
