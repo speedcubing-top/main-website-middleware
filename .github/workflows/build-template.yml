@@ -7,19 +7,15 @@ on:
         required: false
         type: boolean
         default: false
-    secrets:
-      REGISTRY_URL:
-        required: false
-      REGISTRY_USERNAME:
-        required: false
-      REGISTRY_PASSWORD:
-        required: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     env:
-      IMAGE_TAG: ${{ inputs.build_only && 'main-website-middleware' || format('{0}/main-website-middleware', secrets.REGISTRY_URL) }}
+      IMAGE_TAG: ghcr.io/${{ github.repository_owner }}/main-website-middleware
 
     steps:
     - name: checkout
@@ -36,13 +32,9 @@ jobs:
     - name: Build Docker image
       run: docker build --progress=plain -t "$IMAGE_TAG" .
 
-    - name: Log in to Docker registry
+    - name: Log in to GHCR
       if: ${{ !inputs.build_only }}
-      env:
-        REGISTRY_URL: ${{ secrets.REGISTRY_URL }}
-        REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
-        REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
-      run: echo "$REGISTRY_PASSWORD" | docker login "$REGISTRY_URL" -u "$REGISTRY_USERNAME" --password-stdin
+      run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
     - name: Push Docker image
       if: ${{ !inputs.build_only }}
